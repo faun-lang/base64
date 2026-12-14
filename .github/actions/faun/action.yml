@@ -7,7 +7,7 @@ description: Build the faun command from a pinned faun-lang commit, cached.
 inputs:
   rev:
     description: The faun-lang commit to build.
-    default: 9d6b9807a6797f24e456adb0ac1b01af821d9012
+    default: e1d545a016686b02ccbb22ac76b07b3f0a9a43b1
 
 runs:
   using: composite
