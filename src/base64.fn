@@ -79,9 +79,9 @@ symbols(n, count, url) -> [18, 12, 6, 0].take(count).map(|shift| symbol(n.shift_
 
 # The symbol for six bits.
 symbol : (Nat, Bool) -> U8
-symbol(bits, _) if bits < 26 -> U8.of_nat(bits + 65)
-symbol(bits, _) if bits < 52 -> U8.of_nat(bits - 26 + 97)
-symbol(bits, _) if bits < 62 -> U8.of_nat(bits - 52 + 48)
+symbol(bits, _) if bits < 26 then U8.of_nat(bits + 65)
+symbol(bits, _) if bits < 52 then U8.of_nat(bits - 26 + 97)
+symbol(bits, _) if bits < 62 then U8.of_nat(bits - 52 + 48)
 symbol(62, url) -> if url then '-' else '+'
 symbol(_, url) -> if url then '_' else '/'
 
@@ -91,9 +91,9 @@ padding(_, False) -> []
 
 # The six bits a symbol writes, where it is one of the alphabet's.
 value : (U8, Bool) -> Result(Nat, [Malformed])
-value(byte, _) if byte.is_ascii_upper() -> Ok(byte.to_nat() - 65)
-value(byte, _) if byte.is_ascii_lower() -> Ok(byte.to_nat() - 97 + 26)
-value(byte, _) if byte.is_digit() -> Ok(byte.to_nat() - 48 + 52)
+value(byte, _) if byte.is_ascii_upper() then Ok(byte.to_nat() - 65)
+value(byte, _) if byte.is_ascii_lower() then Ok(byte.to_nat() - 97 + 26)
+value(byte, _) if byte.is_digit() then Ok(byte.to_nat() - 48 + 52)
 value('+', False) -> Ok(62)
 value('/', False) -> Ok(63)
 value('-', True) -> Ok(62)
