@@ -30,6 +30,11 @@ Push a version tag. The release workflow tests the library, bundles it,
 publishes the bundle on the tag's release, and publishes the documentation
 that `faun docs` writes to GitHub Pages.
 
+Versions follow semver as Faun reads it for 0.x: a breaking change bumps
+the minor version, anything else (a new function, a fix, a documentation
+change) the patch version. Agents tag patch releases themselves when a merge
+changes what users see; the minor version and 1.0 are the owner's decision.
+
 ## License
 
 [Zero-Clause BSD](LICENSE).
