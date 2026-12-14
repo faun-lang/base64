@@ -14,23 +14,38 @@
 
 export {encode, encode_url, decode, decode_url}
 
-# `bytes` in the standard alphabet, padded: `Zm8=` of `"fo".to_utf8()`.
+# Encodes bytes in the standard alphabet, padded with `=` to a multiple of
+# four symbols.
 encode : List(U8) -> Str
 encode(bytes) -> encoded(bytes, False, True)
+expect encode("fo".to_utf8()) == "Zm8="
+expect encode([]) == ""
 
-# `bytes` in the URL-safe alphabet, unpadded: `-_8` of `[251, 255]`.
+# Encodes bytes in the URL-safe alphabet, without padding.
 encode_url : List(U8) -> Str
 encode_url(bytes) -> encoded(bytes, True, False)
+expect encode_url([251, 255]) == "-_8"
 
-# The bytes `text` writes in the standard alphabet, or `Err(Malformed)`.
+# Decodes text in the standard alphabet, or returns `Err(Malformed)` when it
+# is not what `encode` writes.
+#
+# Padding is optional.
 decode : Str -> Result(List(U8), [Malformed])
 decode(text) -> decoded(text, False)
+expect decode("Zm8=") == Ok("fo".to_utf8())
+expect decode("Zm8") == Ok("fo".to_utf8())
+expect decode("Zm8*") == Err(Malformed)
 
-# The bytes `text` writes in the URL-safe alphabet, or `Err(Malformed)`.
+# Decodes text in the URL-safe alphabet, or returns `Err(Malformed)` when it
+# is not what `encode_url` writes.
+#
+# Padding is optional.
 decode_url : Str -> Result(List(U8), [Malformed])
 decode_url(text) -> decoded(text, True)
+expect decode_url("-_8") == Ok([251, 255])
+expect decode_url("+/8=") == Err(Malformed)
 
-# `bytes` in the URL-safe alphabet where `url`, padded where `padded`.
+# Encodes bytes in either alphabet, padded or not.
 encoded : (List(U8), Bool, Bool) -> Str
 encoded(bytes, url, padded) -> (
   groups = bytes.blocks(3)
@@ -43,8 +58,7 @@ encoded(bytes, url, padded) -> (
   Str.from_ascii(whole.concat(last)).ok_or("")
 )
 
-# The bytes `text` writes, in the URL-safe alphabet where `url`, padded or
-# not.
+# Decodes text in either alphabet, padded or not.
 decoded : (Str, Bool) -> Result(List(U8), [Malformed])
 decoded(text, url) -> (
   written = text.to_utf8()
@@ -67,17 +81,17 @@ decoded(text, url) -> (
   )
 )
 
-# Up to three bytes as one number, the first in the highest eight of its
-# twenty-four bits.
+# Joins up to three bytes into one number, the first in the highest eight
+# of its twenty-four bits.
 joined : List(U8) -> Nat
 joined(group) -> [0, 1, 2].fold(0, |n, at| n.shift_left(8).or(group.get(at).ok_or(0).to_nat()))
 
-# The first `count` of the four six-bit symbols that `n`'s twenty-four bits
-# write.
+# Returns the first of the four six-bit symbols that twenty-four bits
+# write, as many as asked for.
 symbols : (Nat, Nat, Bool) -> List(U8)
 symbols(n, count, url) -> [18, 12, 6, 0].take(count).map(|shift| symbol(n.shift_right(shift).and(63), url))
 
-# The symbol for six bits.
+# Returns the symbol for six bits.
 symbol : (Nat, Bool) -> U8
 symbol(bits, _) if bits < 26 then U8.of_nat(bits + 65)
 symbol(bits, _) if bits < 52 then U8.of_nat(bits - 26 + 97)
@@ -89,7 +103,7 @@ padding : (Nat, Bool) -> List(U8)
 padding(count, True) -> List.repeat('=', count)
 padding(_, False) -> []
 
-# The six bits a symbol writes, where it is one of the alphabet's.
+# Returns the six bits a symbol writes, where it is one of the alphabet's.
 value : (U8, Bool) -> Result(Nat, [Malformed])
 value(byte, _) if byte.is_ascii_upper() then Ok(byte.to_nat() - 65)
 value(byte, _) if byte.is_ascii_lower() then Ok(byte.to_nat() - 97 + 26)
@@ -100,7 +114,8 @@ value('-', True) -> Ok(62)
 value('_', True) -> Ok(63)
 value(_, _) -> Err(Malformed)
 
-# The first `count` bytes that up to four six-bit values write.
+# Returns the first bytes that up to four six-bit values write, as many as
+# asked for.
 bytes : (List(Nat), Nat) -> List(U8)
 bytes(values, count) -> (
   n = [0, 1, 2, 3].fold(0, |n, at| n.shift_left(6).or(values.get(at).ok_or(0)))
