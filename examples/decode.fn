@@ -1,0 +1,38 @@
+# Writes the bytes that the Base64 text on standard input stands for. Input
+# that is not Base64 is reported on standard error, with status 1.
+#
+#     echo aGVsbG8= | faun run examples/decode.fn
+#     hello
+
+package {
+  uses: {
+    base64: "../src/base64"
+  }
+}
+
+import std.host {Host}
+import base64 {decode}
+
+# The decoder refuses white space, so the line's end is trimmed first.
+decoded : List(U8) -> Result(List(U8), [Malformed, InvalidUtf8])
+decoded(input) -> decode(Str.from_utf8(input)?.trim())
+
+expect decoded("aGVsbG8=\n".to_utf8()) == Ok("hello".to_utf8())
+expect decoded("aGVsbG8".to_utf8()) == Ok("hello".to_utf8())
+expect decoded("aGVs bG8=".to_utf8()) == Err(Malformed)
+
+main! : Host => []
+main!(host) -> (
+  input = host.stdin.read_to_end!()
+  input is Ok(text) else return host.exit!(1)
+  decoded(text) is (
+    Ok(bytes) then (
+      wrote = host.stdout.write_all!(bytes)
+      host.exit!(if wrote.is_ok() then 0 else 1)
+    )
+    Err(_) then (
+      _ = host.stderr.write_all!("not Base64\n".to_utf8())
+      host.exit!(1)
+    )
+  )
+)

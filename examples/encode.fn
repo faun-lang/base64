@@ -1,0 +1,20 @@
+# Prints standard input in Base64, padded, on one line.
+#
+#     printf 'hello' | faun run examples/encode.fn
+#     aGVsbG8=
+
+package {
+  uses: {
+    base64: "../src/base64"
+  }
+}
+
+import base64 {encode}
+
+app : {stdin: List(U8), *} -> Str
+app(input) -> encode(input.stdin)
+
+expect app({stdin: "hello".to_utf8()}) == "aGVsbG8="
+expect app({stdin: []}) == ""
+
+main!(host) -> host.run_stdin!(app)

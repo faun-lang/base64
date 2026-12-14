@@ -17,12 +17,39 @@ URL-safe one, unpadded, as JSON Web Tokens do. Both decoders take a text with
 its padding or without it, and refuse anything else encoding would not have
 written, a newline included.
 
-## Using it
+## How to add to your project
 
 Each [release](https://github.com/faun-lang/base64/releases)'s notes give
 the line to add to your package's `uses`. The
 [documentation](https://faun-lang.github.io/base64/) shows each function
 with its examples and source.
+
+A program that decodes a line of standard input, and says when it isn't
+Base64 ([`examples/decode.fn`](examples/decode.fn)):
+
+```ruby
+import std.host {Host}
+import base64 {decode}
+
+main! : Host => []
+main!(host) -> (
+  input = host.stdin.read_to_str!()
+  input is Ok(text) else return host.exit!(1)
+  decode(text.trim()) is (
+    Ok(bytes) then (
+      _ = host.stdout.write_all!(bytes)
+      host.exit!(0)
+    )
+    Err(Malformed) then (
+      _ = host.stderr.write_all!("not Base64\n".to_utf8())
+      host.exit!(1)
+    )
+  )
+)
+```
+
+[`examples/encode.fn`](examples/encode.fn) encodes standard input. CI runs
+both.
 
 ## Releasing
 
@@ -34,7 +61,3 @@ Versions follow semver as Faun reads it for 0.x: a breaking change bumps
 the minor version, anything else (a new function, a fix, a documentation
 change) the patch version. Agents tag patch releases themselves when a merge
 changes what users see; the minor version and 1.0 are the owner's decision.
-
-## License
-
-[Zero-Clause BSD](LICENSE).
