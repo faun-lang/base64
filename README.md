@@ -20,12 +20,15 @@ written, a newline included.
 ## Using it
 
 Each [release](https://github.com/faun-lang/base64/releases)'s notes give
-the line to add to your package's `uses`.
+the line to add to your package's `uses`. The
+[documentation](https://faun-lang.github.io/base64/) shows each function
+with its examples and source.
 
 ## Releasing
 
 Push a version tag. The release workflow tests the library, bundles it,
-and publishes the bundle on the tag's release.
+publishes the bundle on the tag's release, and publishes the documentation
+that `faun docs` writes to GitHub Pages.
 
 ## License
 
