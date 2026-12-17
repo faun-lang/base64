@@ -126,8 +126,8 @@ bytes(values, count) -> (
 expect (
   plain = ["", "f", "fo", "foo", "foob", "fooba", "foobar"]
   encoded = ["", "Zg==", "Zm8=", "Zm9v", "Zm9vYg==", "Zm9vYmE=", "Zm9vYmFy"]
-  plain.map(|text| encode(text.to_utf8())) == encoded
-    & encoded.try_map(decode) == Ok(plain.map(|text| text.to_utf8()))
+  plain.map(|text| encode(text.to_utf8())) == encoded &
+    encoded.try_map(decode) == Ok(plain.map(|text| text.to_utf8()))
 )
 expect encode([251, 255, 191]) == "+/+/" & encode_url([251, 255, 191]) == "-_-_"
 expect encode([251, 255]) == "+/8=" & encode_url([251, 255]) == "-_8"
@@ -147,8 +147,8 @@ expect (
   every = List.range(256).map(U8.wrap)
   standard = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3x9fn+AgYKDhIWGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ2en6ChoqOkpaanqKmqq6ytrq+wsbKztLW2t7i5uru8vb6/wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t/g4eLj5OXm5+jp6uvs7e7v8PHy8/T19vf4+fr7/P3+/w=="
   url = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0-P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3x9fn-AgYKDhIWGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ2en6ChoqOkpaanqKmqq6ytrq-wsbKztLW2t7i5uru8vb6_wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t_g4eLj5OXm5-jp6uvs7e7v8PHy8_T19vf4-fr7_P3-_w=="
-  encode(every) == standard & decode(standard) == Ok(every)
-    & encode_url(every) == url.drop_suffix("==") & decode_url(url) == Ok(every)
+  encode(every) == standard & decode(standard) == Ok(every) &
+    encode_url(every) == url.drop_suffix("==") & decode_url(url) == Ok(every)
 )
 
 # Strict: padding where it doesn't fit, a symbol of the other alphabet or
