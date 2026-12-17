@@ -33,15 +33,15 @@ import base64 {decode}
 
 main! : Host => []
 main!(host) -> (
-  input = host.stdin.read_to_str!()
+  input = host.stdin().read_to_str!()
   input is Ok(text) else return host.exit!(1)
   decode(text.trim()) is (
     Ok(bytes) then (
-      _ = host.stdout.write_all!(bytes)
+      _ = host.stdout().write_all!(bytes)
       host.exit!(0)
     )
     Err(Malformed) then (
-      _ = host.stderr.write_all!("not Base64\n".to_utf8())
+      _ = host.stderr().write_all!("not Base64\n".to_utf8())
       host.exit!(1)
     )
   )

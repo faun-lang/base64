@@ -23,15 +23,15 @@ expect decoded("aGVs bG8=".to_utf8()) == Err(Malformed)
 
 main! : Host => []
 main!(host) -> (
-  input = host.stdin.read_to_end!()
+  input = host.stdin().read_to_end!()
   input is Ok(text) else return host.exit!(1)
   decoded(text) is (
     Ok(bytes) then (
-      wrote = host.stdout.write_all!(bytes)
+      wrote = host.stdout().write_all!(bytes)
       host.exit!(if wrote.is_ok() then 0 else 1)
     )
     Err(_) then (
-      _ = host.stderr.write_all!("not Base64\n".to_utf8())
+      _ = host.stderr().write_all!("not Base64\n".to_utf8())
       host.exit!(1)
     )
   )
