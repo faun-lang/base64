@@ -14,24 +14,23 @@ import std.host {Host}
 import base64 {decode}
 
 # The decoder refuses white space, so the line's end is trimmed first.
-decoded : List(U8) -> Result(List(U8), [Malformed, InvalidUtf8])
+decoded : List(U8) -> Result(List(U8), [Malformed, NotUtf8])
 decoded(input) -> decode(Str.from_utf8(input)?.trim())
 
 expect decoded("aGVsbG8=\n".to_utf8()) == Ok("hello".to_utf8())
 expect decoded("aGVsbG8".to_utf8()) == Ok("hello".to_utf8())
-expect decoded("aGVs bG8=".to_utf8()) == Err(Malformed)
+expect decoded("aGVs bG8=".to_utf8()) == Error(Malformed)
 
 main! : Host => []
 main!(host) -> (
-  input = host.stdin.read_to_end!()
-  input is Ok(text) else return host.exit!(1)
+  host.stdin.read_all!() is Ok(text) else return host.exit!(1)
   decoded(text) is (
     Ok(bytes) then (
-      wrote = host.stdout.write_all!(bytes)
+      wrote = host.stdout.write!(bytes)
       host.exit!(if wrote.is_ok() then 0 else 1)
     )
-    Err(_) then (
-      _ = host.stderr.write_all!("not Base64\n".to_utf8())
+    Error(_) then (
+      _ = host.stderr.write!("not Base64\n".to_utf8())
       host.exit!(1)
     )
   )

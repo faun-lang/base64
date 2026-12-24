@@ -26,7 +26,7 @@ encode_url : List(U8) -> Str
 encode_url(bytes) -> encoded(bytes, True, False)
 expect encode_url([251, 255]) == "-_8"
 
-# Decodes text in the standard alphabet, or returns `Err(Malformed)` when it
+# Decodes text in the standard alphabet, or returns `Error(Malformed)` when it
 # is not what `encode` writes.
 #
 # Padding is optional.
@@ -34,16 +34,16 @@ decode : Str -> Result(List(U8), [Malformed])
 decode(text) -> decoded(text, False)
 expect decode("Zm8=") == Ok("fo".to_utf8())
 expect decode("Zm8") == Ok("fo".to_utf8())
-expect decode("Zm8*") == Err(Malformed)
+expect decode("Zm8*") == Error(Malformed)
 
-# Decodes text in the URL-safe alphabet, or returns `Err(Malformed)` when it
+# Decodes text in the URL-safe alphabet, or returns `Error(Malformed)` when it
 # is not what `encode_url` writes.
 #
 # Padding is optional.
 decode_url : Str -> Result(List(U8), [Malformed])
 decode_url(text) -> decoded(text, True)
 expect decode_url("-_8") == Ok([251, 255])
-expect decode_url("+/8=") == Err(Malformed)
+expect decode_url("+/8=") == Error(Malformed)
 
 # Encodes bytes in either alphabet, padded or not.
 encoded : (List(U8), Bool, Bool) -> Str
@@ -62,11 +62,11 @@ encoded(bytes, url, padded) -> (
 decoded : (Str, Bool) -> Result(List(U8), [Malformed])
 decoded(text, url) -> (
   written = text.to_utf8()
-  pads = written.reverse().take_while(|byte| byte == '=').len()
-  body = written.take(written.len() - pads)
-  short = body.len() % 4
+  pads = written.reverse().keep_while(|byte| byte == '=').size()
+  body = written.keep(written.size() - pads)
+  short = body.size() % 4
   padding_fits = pads == 0 | short > 0 & pads == 4 - short
-  if short == 1 | !padding_fits then Err(Malformed)
+  if short == 1 | !padding_fits then Error(Malformed)
   else (
     values = body.try_map(|byte| value(byte, url))?
     groups = values.blocks(4)
@@ -75,9 +75,9 @@ decoded(text, url) -> (
       [] then Ok([])
       [_, second] if second.and(15) == 0 then Ok(bytes(groups.remainder, 1))
       [_, _, third] if third.and(3) == 0 then Ok(bytes(groups.remainder, 2))
-      _ then Err(Malformed)
+      _ then Error(Malformed)
     )
-    last.map_ok(|tail| whole.concat(tail))
+    last.map(|tail| whole.concat(tail))
   )
 )
 
@@ -89,7 +89,7 @@ joined(group) -> [0, 1, 2].fold(0, |n, at| n.shift_left(8).or(group.get(at).ok_o
 # Returns the first of the four six-bit symbols that twenty-four bits
 # write, as many as asked for.
 symbols : (Nat, Nat, Bool) -> List(U8)
-symbols(n, count, url) -> [18, 12, 6, 0].take(count).map(|shift| symbol(n.shift_right(shift).and(63), url))
+symbols(n, count, url) -> [18, 12, 6, 0].keep(count).map(|shift| symbol(n.shift_right(shift).and(63), url))
 
 # Returns the symbol for six bits.
 symbol : (Nat, Bool) -> U8
@@ -107,19 +107,19 @@ padding(_, False) -> []
 value : (U8, Bool) -> Result(Nat, [Malformed])
 value(byte, _) if byte.is_ascii_upper() then Ok(byte.to_nat() - 65)
 value(byte, _) if byte.is_ascii_lower() then Ok(byte.to_nat() - 97 + 26)
-value(byte, _) if byte.is_digit() then Ok(byte.to_nat() - 48 + 52)
+value(byte, _) if byte.is_ascii_digit() then Ok(byte.to_nat() - 48 + 52)
 value('+', False) -> Ok(62)
 value('/', False) -> Ok(63)
 value('-', True) -> Ok(62)
 value('_', True) -> Ok(63)
-value(_, _) -> Err(Malformed)
+value(_, _) -> Error(Malformed)
 
 # Returns the first bytes that up to four six-bit values write, as many as
 # asked for.
 bytes : (List(Nat), Nat) -> List(U8)
 bytes(values, count) -> (
   n = [0, 1, 2, 3].fold(0, |n, at| n.shift_left(6).or(values.get(at).ok_or(0)))
-  [16, 8, 0].take(count).map(|shift| U8.wrap(n.shift_right(shift).and(255)))
+  [16, 8, 0].keep(count).map(|shift| U8.wrap(n.shift_right(shift).and(255)))
 )
 
 # RFC 4648's own test vectors, section 10.
@@ -154,5 +154,5 @@ expect (
 # Strict: padding where it doesn't fit, a symbol of the other alphabet or
 # none, bits left over, and anything between the symbols are all refused.
 expect ["Zg=", "Zg===", "Z===", "Z", "Zh==", "Zh", "Zm9=", "Zm9vYg==Zg==", "Zm9v=", "Zm9v!", "Zm 9v", "Zm9v\n", "-_8="]
-  .all(|text| decode(text) == Err(Malformed))
-expect ["+/8", "Zh", "Z", "-_8==", "-_8 "].all(|text| decode_url(text) == Err(Malformed))
+  .all(|text| decode(text) == Error(Malformed))
+expect ["+/8", "Zh", "Z", "-_8==", "-_8 "].all(|text| decode_url(text) == Error(Malformed))
