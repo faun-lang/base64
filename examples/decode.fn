@@ -10,7 +10,7 @@ package {
   }
 }
 
-import std.host {Host}
+import faun.host {Host}
 import base64 {decode}
 
 # The decoder refuses white space, so the line's end is trimmed first.

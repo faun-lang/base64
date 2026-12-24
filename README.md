@@ -28,7 +28,7 @@ A program that decodes a line of standard input, and says when it isn't
 Base64 ([`examples/decode.fn`](examples/decode.fn)):
 
 ```ruby
-import std.host {Host}
+import faun.host {Host}
 import base64 {decode}
 
 main! : Host => []
